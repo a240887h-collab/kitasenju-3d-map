@@ -1,0 +1,2932 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>北千住駅西口 3D行動観察マップ</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #10191e;
+    color: #dce8eb;
+    font-family: sans-serif;
+    font-size: 14px;
+    overflow: hidden;
+}
+
+header {
+    height: 64px;
+    padding: 12px 22px;
+    border-bottom: 1px solid #30454d;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+h1 {
+    font-size: 20px;
+    margin: 0;
+    color: #65d5d5;
+}
+
+h2 {
+    font-size: 13px;
+    color: #a9c4ca;
+    margin: 0 0 16px;
+}
+
+small {
+    color: #91a6ae;
+}
+
+main {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) 280px;
+    height: calc(100vh - 64px);
+    gap: 8px;
+    padding: 8px;
+}
+
+aside, section {
+    background: #19262d;
+    border: 1px solid #30454d;
+    border-radius: 5px;
+    padding: 14px;
+    overflow: auto;
+}
+
+#view {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+
+canvas {
+    display: block;
+}
+
+#tools {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+button {
+    background: #233a43;
+    color: #dce8eb;
+    border: 1px solid #42636c;
+    padding: 9px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:hover {
+    background: #35636a;
+}
+
+.metric {
+    margin: 24px auto;
+    text-align: center;
+}
+
+.ring {
+    width: 86px;
+    height: 86px;
+    border: 5px solid #3b626a;
+    border-top-color: #63d7d4;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin: auto;
+    font-size: 26px;
+    color: #8ce4e1;
+}
+
+.bar {
+    height: 8px;
+    background: #263e47;
+    margin: 6px 0 16px;
+}
+
+.bar i {
+    display: block;
+    height: 100%;
+}
+
+#records button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 5px 0;
+}
+
+#detail {
+    line-height: 1.8;
+    border-top: 1px solid #40545b;
+    margin-top: 18px;
+    padding-top: 12px;
+}
+
+#status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    color: #91b7bf;
+    pointer-events: none;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 12px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+#error {
+    color: #ffadad;
+    position: absolute;
+    top: 40px;
+    left: 12px;
+    right: 12px;
+}
+
+@media(max-width: 900px) {
+    main {
+        grid-template-columns: 120px minmax(0, 1fr) 210px;
+    }
+
+    aside {
+        padding: 8px;
+    }
+}
+</style>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+</head>
+
+<body>
+
+<header>
+    <h1>KITASENJU / 行動観察 3D</h1>
+    <small>北千住駅西口ペデストリアンデッキ</small>
+</header>
+
+<main>
+
+    <aside>
+        <h2>■ 観察サマリー</h2>
+
+        <div id="metrics"></div>
+
+        <h2>■ 建物・設備</h2>
+
+        <div class="legend">
+            <span class="dot" style="background:#429b76"></span>
+            北千住マルイ
+        </div>
+
+        <div class="legend">
+            <span class="dot" style="background:#417fbd"></span>
+            北千住駅
+        </div>
+
+        <div class="legend">
+            <span class="dot" style="background:#927b65"></span>
+            喫煙所
+        </div>
+
+        <div class="legend">
+            <span class="dot" style="background:#e0c65c"></span>
+            点字ブロック
+        </div>
+
+        <small>簡易再現モデル・2026/11/20 実観察16件（位置は推定）</small>
+    </aside>
+
+    <section id="view">
+
+        <div id="status">
+            WEST DECK / 3D VIEW
+        </div>
+
+        <div id="error"></div>
+
+        <div id="tools">
+            <button id="top">真上</button>
+            <button id="reset">斜め</button>
+            <button id="left">↶ 回転</button>
+            <button id="right">↷ 回転</button>
+            <button id="plus">＋ 拡大</button>
+            <button id="minus">－ 縮小</button>
+            <button id="labels">名称表示</button>
+        </div>
+
+    </section>
+
+    <aside>
+
+        <h2>■ 行動別観察件数</h2>
+        <div id="bars"></div>
+
+        <h2>■ 観察記録</h2>
+        <div id="records"></div>
+
+        <div id="detail">
+            人物または設備をクリックすると、
+            詳細情報を表示します。
+        </div>
+
+    </aside>
+
+</main>
+
+<script type="module">
+
+import * as THREE from 'three';
+
+import { OrbitControls } from
+    'three/addons/controls/OrbitControls.js';
+
+// ========================================
+// 01 基本設定
+// ========================================
+
+const view = document.querySelector('#view');
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x101b21);
+
+const camera = new THREE.PerspectiveCamera(
+    43,
+    1,
+    0.1,
+    500
+);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+view.prepend(renderer.domElement);
+
+const controls = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+controls.target.set(0, 4, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2;
+controls.minDistance = 12;
+controls.maxDistance = 200;
+
+function reset() {
+
+    controls.target.set(0, 4, 0);
+
+    camera.position.set(
+        -65,
+        65,
+        85
+    );
+
+    controls.update();
+}
+
+reset();
+
+const FLOOR = 5;
+
+const targets = [];
+const labels = [];
+
+// ========================================
+// 02 共通部品
+// ========================================
+
+function box(
+    w, h, d,
+    x, y, z,
+    color,
+    opacity = 1,
+    parent = scene
+) {
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.BoxGeometry(w, h, d),
+
+        new THREE.MeshStandardMaterial({
+            color: color,
+            transparent: opacity < 1,
+            opacity: opacity,
+            depthWrite: opacity === 1,
+            roughness: 0.75
+        })
+    );
+
+    mesh.position.set(x, y, z);
+
+    parent.add(mesh);
+
+    return mesh;
+}
+
+function edges(mesh, color = 0x708b94) {
+
+    const line = new THREE.LineSegments(
+
+        new THREE.EdgesGeometry(mesh.geometry),
+
+        new THREE.LineBasicMaterial({
+            color: color,
+            transparent: true,
+            opacity: 0.65
+        })
+    );
+
+    mesh.add(line);
+
+    return mesh;
+}
+
+function cylinder(
+    radius,
+    height,
+    x, y, z,
+    color,
+    parent = scene
+) {
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            radius,
+            radius,
+            height,
+            10
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: color
+        })
+    );
+
+    mesh.position.set(x, y, z);
+
+    parent.add(mesh);
+
+    return mesh;
+}
+
+function tubeBetween(
+    a, b,
+    radius,
+    color,
+    parent = scene
+) {
+
+    const direction = new THREE.Vector3()
+        .subVectors(b, a);
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.CylinderGeometry(
+            radius,
+            radius,
+            direction.length(),
+            8
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: color
+        })
+    );
+
+    mesh.position.copy(a)
+        .add(b)
+        .multiplyScalar(0.5);
+
+    mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.normalize()
+    );
+
+    parent.add(mesh);
+
+    return mesh;
+}
+
+function registerFacility(group, title, description) {
+
+    group.traverse(object => {
+
+        if (object.isMesh) {
+
+            object.userData.facility = {
+                title: title,
+                description: description
+            };
+
+            targets.push(object);
+        }
+    });
+}
+
+// ========================================
+// 03 照明
+// ========================================
+
+scene.add(
+
+    new THREE.HemisphereLight(
+        0xe5f6ff,
+        0x26363e,
+        2
+    )
+);
+
+const sunlight = new THREE.DirectionalLight(
+    0xffffff,
+    2.2
+);
+
+sunlight.position.set(-30, 60, 40);
+
+scene.add(sunlight);
+
+// ========================================
+// 04 地面と道路
+// ========================================
+
+box(
+    150, 0.2, 150,
+    0, -0.1, 0,
+    0x1a282f
+);
+
+const grid = new THREE.GridHelper(
+    150,
+    75,
+    0x354b55,
+    0x263b43
+);
+
+grid.position.y = 0.02;
+
+scene.add(grid);
+
+// 地上道路
+
+box(
+    70, 0.04, 14,
+    0, 0.04, 0,
+    0x27343b
+);
+
+box(
+    12, 0.04, 65,
+    8, 0.05, 20,
+    0x27343b
+);
+
+// 道路の白線
+
+for (let x = -32; x <= 32; x += 5) {
+
+    box(
+        2.5, 0.025, 0.12,
+        x, 0.08, 0,
+        0x82949c
+    );
+}
+
+// ========================================
+// 05 デッキ形状
+// ========================================
+
+const shape = new THREE.Shape();
+
+shape.moveTo(-30, 20);
+
+shape.lineTo(30, 20);
+
+shape.lineTo(30, -5);
+
+shape.lineTo(13, -5);
+
+shape.lineTo(13, -35);
+
+shape.lineTo(3, -35);
+
+shape.lineTo(3, -13);
+
+shape.quadraticCurveTo(
+    3, -5,
+    -8, -5
+);
+
+shape.lineTo(-30, -5);
+
+shape.closePath();
+
+// ========================================
+// 06 吹き抜け
+// ========================================
+
+function roundedHole(x, y, w, h, r) {
+
+    const p = new THREE.Path();
+
+    p.moveTo(x + r, y);
+
+    p.lineTo(x + w - r, y);
+
+    p.quadraticCurveTo(
+        x + w, y,
+        x + w, y + r
+    );
+
+    p.lineTo(x + w, y + h - r);
+
+    p.quadraticCurveTo(
+        x + w, y + h,
+        x + w - r, y + h
+    );
+
+    p.lineTo(x + r, y + h);
+
+    p.quadraticCurveTo(
+        x, y + h,
+        x, y + h - r
+    );
+
+    p.lineTo(x, y + r);
+
+    p.quadraticCurveTo(
+        x, y,
+        x + r, y
+    );
+
+    p.closePath();
+
+    return p;
+}
+
+shape.holes.push(
+
+    roundedHole(
+        -24, 1,
+        24, 12,
+        3
+    ),
+
+    roundedHole(
+        15, 2,
+        11, 11,
+        4
+    )
+);
+
+// ========================================
+// 07 デッキ本体
+// ========================================
+
+const deck = new THREE.Mesh(
+
+    new THREE.ExtrudeGeometry(shape, {
+        depth: 0.6,
+        bevelEnabled: false,
+        curveSegments: 24
+    }),
+
+    new THREE.MeshStandardMaterial({
+        color: 0x9b9992,
+        roughness: 0.9
+    })
+);
+
+deck.rotation.x = -Math.PI / 2;
+
+deck.position.y = 4.4;
+
+scene.add(deck);
+
+edges(deck, 0x7ac5cb);
+
+// ========================================
+// 08 デッキ内判定
+// ========================================
+
+const outerPolygon = shape.getPoints(32);
+
+const holePolygons = shape.holes.map(
+    p => p.getPoints(32)
+);
+
+function pointInPolygon(x, y, points) {
+
+    let inside = false;
+
+    for (
+        let i = 0, j = points.length - 1;
+        i < points.length;
+        j = i++
+    ) {
+
+        const a = points[i];
+        const b = points[j];
+
+        const intersect =
+
+            ((a.y > y) !== (b.y > y)) &&
+
+            (
+                x <
+                (b.x - a.x) *
+                (y - a.y) /
+                (b.y - a.y) +
+                a.x
+            );
+
+        if (intersect) {
+
+            inside = !inside;
+        }
+    }
+
+    return inside;
+}
+
+function insideDeck(x, z) {
+
+    if (!pointInPolygon(
+        x,
+        -z,
+        outerPolygon
+    )) {
+
+        return false;
+    }
+
+    for (const hole of holePolygons) {
+
+        if (pointInPolygon(x, -z, hole)) {
+
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// ========================================
+// 09 床タイル
+// InstancedMeshで処理を軽量化
+// ========================================
+
+const tileSize = 0.8;
+
+const tilePositions = [];
+
+for (
+    let x = -29.6;
+    x < 30;
+    x += tileSize
+) {
+
+    for (
+        let z = -19.6;
+        z < 35;
+        z += tileSize
+    ) {
+
+        const r = tileSize / 2;
+
+        if (
+
+            insideDeck(x - r, z - r) &&
+            insideDeck(x + r, z - r) &&
+            insideDeck(x - r, z + r) &&
+            insideDeck(x + r, z + r)
+
+        ) {
+
+            tilePositions.push([x, z]);
+        }
+    }
+}
+
+const tileMesh = new THREE.InstancedMesh(
+
+    new THREE.BoxGeometry(
+        0.77,
+        0.025,
+        0.77
+    ),
+
+    new THREE.MeshStandardMaterial({
+        roughness: 0.95
+    }),
+
+    tilePositions.length
+);
+
+const dummy = new THREE.Object3D();
+
+const tileColors = [
+    0xa89887,
+    0xb7a897,
+    0x958578,
+    0xaaa39a,
+    0x9b8c7e
+];
+
+tilePositions.forEach(([x, z], i) => {
+
+    dummy.position.set(
+        x,
+        5.025,
+        z
+    );
+
+    dummy.updateMatrix();
+
+    tileMesh.setMatrixAt(
+        i,
+        dummy.matrix
+    );
+
+    tileMesh.setColorAt(
+
+        i,
+
+        new THREE.Color(
+
+            tileColors[
+                (i * 7 + Math.floor(i / 9)) %
+                tileColors.length
+            ]
+        )
+    );
+});
+
+scene.add(tileMesh);
+
+// ========================================
+// 10 ガラス製手すり
+// ========================================
+
+function railingSegment(ax, az, bx, bz) {
+
+    const length = Math.hypot(
+        bx - ax,
+        bz - az
+    );
+
+    if (length < 0.05) return;
+
+    const count = Math.max(
+        1,
+        Math.ceil(length / 1.5)
+    );
+
+    for (let i = 0; i < count; i++) {
+
+        const t1 = i / count;
+        const t2 = (i + 1) / count;
+
+        const x1 = ax + (bx - ax) * t1;
+        const z1 = az + (bz - az) * t1;
+
+        const x2 = ax + (bx - ax) * t2;
+        const z2 = az + (bz - az) * t2;
+
+        const mx = (x1 + x2) / 2;
+        const mz = (z1 + z2) / 2;
+
+        const len = Math.hypot(
+            x2 - x1,
+            z2 - z1
+        );
+
+        const glass = box(
+
+            len,
+            0.85,
+            0.055,
+
+            mx,
+            5.52,
+            mz,
+
+            0x87b9bf,
+            0.3
+        );
+
+        glass.rotation.y = -Math.atan2(
+            z2 - z1,
+            x2 - x1
+        );
+
+        box(
+            0.12, 1.15, 0.12,
+            x1, 5.575, z1,
+            0xe0e5e5
+        );
+
+        tubeBetween(
+
+            new THREE.Vector3(
+                x1, 6.15, z1
+            ),
+
+            new THREE.Vector3(
+                x2, 6.15, z2
+            ),
+
+            0.055,
+            0xd3dfe2
+        );
+
+        tubeBetween(
+
+            new THREE.Vector3(
+                x1, 5.7, z1
+            ),
+
+            new THREE.Vector3(
+                x2, 5.7, z2
+            ),
+
+            0.025,
+            0xc0cdd0
+        );
+    }
+}
+
+// 外周の手すり
+// 出入口部分は開けておく
+
+function outerRailing(ax, az, bx, bz) {
+
+    const length = Math.hypot(
+        bx - ax,
+        bz - az
+    );
+
+    const n = Math.max(
+        1,
+        Math.ceil(length / 0.5)
+    );
+
+    for (let i = 0; i < n; i++) {
+
+        const t1 = i / n;
+        const t2 = (i + 1) / n;
+
+        const x1 = ax + (bx - ax) * t1;
+        const z1 = az + (bz - az) * t1;
+
+        const x2 = ax + (bx - ax) * t2;
+        const z2 = az + (bz - az) * t2;
+
+        const x = (x1 + x2) / 2;
+        const z = (z1 + z2) / 2;
+
+        // 駅入口
+
+        if (
+            Math.abs(x - 30) < 0.1 &&
+            z > -8 &&
+            z < 4
+        ) continue;
+
+        // マルイ入口
+
+        if (
+            Math.abs(z + 20) < 0.1 &&
+            x > -14 &&
+            x < -5
+        ) continue;
+
+        // 階段・エスカレーター
+
+        if (
+            Math.abs(z - 5) < 0.1 &&
+            x > -22 &&
+            x < -13
+        ) continue;
+
+        // エレベーター
+
+        if (
+            Math.abs(x - 13) < 0.1 &&
+            z > 21.4 &&
+            z < 24.6
+        ) continue;
+
+        // デッキ南側出口
+
+        if (
+            Math.abs(z - 35) < 0.1 &&
+            x > 5.5 &&
+            x < 10.5
+        ) continue;
+
+        railingSegment(
+            x1, z1,
+            x2, z2
+        );
+    }
+}
+
+const outerPoints = shape.getPoints(20);
+
+for (
+    let i = 1;
+    i < outerPoints.length;
+    i++
+) {
+
+    outerRailing(
+
+        outerPoints[i - 1].x,
+        -outerPoints[i - 1].y,
+
+        outerPoints[i].x,
+        -outerPoints[i].y
+    );
+}
+
+// 吹き抜けの手すり
+
+for (const hole of shape.holes) {
+
+    const points = hole.getPoints(12);
+
+    for (let i = 1; i < points.length; i++) {
+
+        railingSegment(
+
+            points[i - 1].x,
+            -points[i - 1].y,
+
+            points[i].x,
+            -points[i].y
+        );
+    }
+}
+
+// ========================================
+// 11 デッキの支柱
+// ========================================
+
+const pillars = [
+
+    [-27, -16],
+    [-12, -16],
+    [8, -16],
+    [27, -16],
+
+    [-27, 3],
+    [-12, 3],
+    [7, 3],
+    [27, 3],
+
+    [8, 15],
+    [8, 30]
+];
+
+for (const [x, z] of pillars) {
+
+    box(
+        1.1, 4.4, 1.1,
+        x, 2.2, z,
+        0x84939b
+    );
+}
+
+// ========================================
+// 12 名前ラベル
+// ========================================
+
+function sign(
+    text,
+    x, y, z,
+    width = 7,
+    color = '#65d5d5'
+) {
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 768;
+    canvas.height = 160;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#14242c';
+
+    ctx.fillRect(
+        0, 0,
+        768, 160
+    );
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+
+    ctx.strokeRect(
+        4, 4,
+        760, 152
+    );
+
+    ctx.fillStyle = '#f0ffff';
+    ctx.font = 'bold 58px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillText(
+        text,
+        384,
+        80,
+        730
+    );
+
+    const texture = new THREE.CanvasTexture(
+        canvas
+    );
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const sprite = new THREE.Sprite(
+
+        new THREE.SpriteMaterial({
+            map: texture,
+            depthTest: false,
+            transparent: true
+        })
+    );
+
+    sprite.position.set(x, y, z);
+
+    sprite.scale.set(
+        width,
+        width * 160 / 768,
+        1
+    );
+
+    sprite.renderOrder = 100;
+
+    scene.add(sprite);
+
+    labels.push(sprite);
+
+    return sprite;
+}
+
+// ========================================
+// 13 北千住マルイ
+// ========================================
+
+const marui = new THREE.Group();
+
+scene.add(marui);
+
+edges(
+
+    box(
+        60, 22, 15,
+        0, 11, -28,
+        0x429b76,
+        0.65,
+        marui
+    ),
+
+    0x79cfa4
+);
+
+// マルイの外壁ライン
+
+for (let y = 3; y < 22; y += 3) {
+
+    box(
+        59, 0.15, 0.08,
+        0, y, -20.45,
+        0xa5c8b7,
+        1,
+        marui
+    );
+}
+
+// マルイ入口
+
+box(
+    8, 3.2, 0.12,
+    -10, 6.6, -20.4,
+    0x274c49,
+    1,
+    marui
+);
+
+sign(
+    '北千住マルイ',
+    0, 24, -28,
+    16,
+    '#79cfa4'
+);
+
+registerFacility(
+
+    marui,
+
+    '北千住マルイ',
+
+    '西口デッキに面した商業施設。観察時は閉店中（20:22頃の記録）。シャッターはイメージ再現です。'
+);
+
+const shutter=box(7.8,3.1,.15,-10,6.6,-20.29,0x737981,1,marui);
+for(let i=0;i<12;i++) box(7.8,.035,.03,-10,5.15+i*.25,-20.19,0x343b42,1,marui);
+const closedSign=sign('観察時：閉店中',-10,9.1,-19,9,'#ff5555');
+// ========================================
+// 14 北千住駅・ルミネ
+// ========================================
+
+const station = new THREE.Group();
+
+scene.add(station);
+
+edges(
+
+    box(
+        17, 18, 43,
+        39, 9, 10,
+        0x417fbd,
+        0.65,
+        station
+    ),
+
+    0x83baf5
+);
+
+// 駅舎の横長窓
+
+for (let y = 9; y <= 16; y += 2.5) {
+
+    for (let z = -9; z <= 29; z += 2) {
+
+        box(
+            0.1, 1.05, 1.7,
+            30.45, y, z,
+            0x203b4c,
+            1,
+            station
+        );
+    }
+}
+
+// 駅舎の横ライン
+
+for (let y = 7; y < 18; y += 2.5) {
+
+    box(
+        0.1, 0.15, 42,
+        30.4, y, 10,
+        0xb5c8d6,
+        1,
+        station
+    );
+}
+
+// 駅入口
+
+box(
+    0.15, 3.3, 8,
+    30.4, 6.65, -2,
+    0x152a34,
+    1,
+    station
+);
+
+sign(
+    '北千住駅・ルミネ',
+    39, 20, 10,
+    18,
+    '#83baf5'
+);
+
+sign(
+    'LUMINE',
+    31, 14, 10,
+    9,
+    '#83baf5'
+);
+
+registerFacility(
+
+    station,
+
+    '北千住駅・ルミネ',
+
+    '駅西口と商業施設。現地写真を参考に横長の窓を再現しています。'
+);
+
+// ========================================
+// 15 建物への接続部分
+// ========================================
+
+box(
+    8, 0.6, 0.5,
+    -10, 4.7, -20.25,
+    0xa6a6a0
+);
+
+box(
+    0.5, 0.6, 10,
+    30.25, 4.7, -2,
+    0xa6a6a0
+);
+
+// ========================================
+// 16 出入口の名称
+// ========================================
+
+sign(
+    '北千住駅 西口',
+    28, 8, -3,
+    10
+);
+
+sign(
+    'マルイ入口',
+    -10, 8, -19,
+    8
+);
+
+sign(
+    'ルミネ側',
+    28, 8, 3,
+    7
+);
+
+sign(
+    '地上出口',
+    -20, 7.5, 7,
+    6
+);
+
+sign(
+    'デッキ出口',
+    8, 8, 34,
+    7
+);
+
+sign(
+    '西口デッキ',
+    7, 7.5, 0,
+    8
+);
+
+// ========================================
+// 17 移動方向の矢印
+// ========================================
+
+function directionArrow(
+    x, z,
+    dx, dz,
+    length = 3
+) {
+
+    const direction = new THREE.Vector3(
+        dx, 0, dz
+    ).normalize();
+
+    const arrow = new THREE.ArrowHelper(
+
+        direction,
+
+        new THREE.Vector3(
+            x, 5.12, z
+        ),
+
+        length,
+
+        0x65d5d5,
+
+        0.8,
+        0.5
+    );
+
+    scene.add(arrow);
+}
+
+directionArrow(24, -3, 1, 0);
+
+directionArrow(-10, -16, 0, -1);
+
+directionArrow(-20, 0, 0, 1);
+
+directionArrow(8, 29, 0, 1);
+
+// ========================================
+// 18 点字ブロック
+// ========================================
+
+function tactileBlock(x, z, angle = 0) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        x,
+        5.055,
+        z
+    );
+
+    group.rotation.y = angle;
+
+    box(
+        0.55, 0.035, 0.55,
+        0, 0, 0,
+        0xd8b84c,
+        1,
+        group
+    );
+
+    for (let i = -2; i <= 2; i++) {
+
+        box(
+            0.045, 0.025, 0.43,
+            i * 0.09,
+            0.025,
+            0,
+            0xe9cf65,
+            1,
+            group
+        );
+    }
+
+    scene.add(group);
+}
+
+function tactileLine(
+    x1, z1,
+    x2, z2
+) {
+
+    const length = Math.hypot(
+        x2 - x1,
+        z2 - z1
+    );
+
+    const count = Math.ceil(
+        length / 0.55
+    );
+
+    const angle = Math.atan2(
+        x2 - x1,
+        z2 - z1
+    );
+
+    for (let i = 0; i < count; i++) {
+
+        const t = (i + 0.5) / count;
+
+        const x = x1 + (x2 - x1) * t;
+        const z = z1 + (z2 - z1) * t;
+
+        if (insideDeck(x, z)) {
+
+            tactileBlock(
+                x, z,
+                angle
+            );
+        }
+    }
+}
+
+tactileLine(
+    -28, -16,
+    28, -16
+);
+
+tactileLine(
+    8, -16,
+    8, 34
+);
+
+tactileLine(
+    8, 0,
+    29, 0
+);
+
+tactileLine(
+    -10, -19,
+    -10, -16
+);
+
+tactileLine(
+    -20, 2,
+    -20, 4.5
+);
+
+// ========================================
+// 19 喫煙所
+// ========================================
+
+function smokingArea(x, z) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        x,
+        FLOOR,
+        z
+    );
+
+    const size = 5;
+    const half = size / 2;
+    const height = 2.2;
+
+    const color = 0x927b65;
+
+    for (let j = 0; j <= 32; j++) {
+
+        const i = -half + j * size / 32;
+
+        // 奥側
+
+        box(
+            0.08, height, 0.08,
+            i, height / 2, -half,
+            color,
+            1,
+            group
+        );
+
+        // 手前側の出入口
+
+        if (Math.abs(i) > 0.65) {
+
+            box(
+                0.08, height, 0.08,
+                i, height / 2, half,
+                color,
+                1,
+                group
+            );
+        }
+
+        // 左側
+
+        box(
+            0.08, height, 0.08,
+            -half, height / 2, i,
+            color,
+            1,
+            group
+        );
+
+        // 右側
+
+        box(
+            0.08, height, 0.08,
+            half, height / 2, i,
+            color,
+            1,
+            group
+        );
+    }
+
+    // 上部フレーム
+
+    box(
+        5, 0.1, 0.1,
+        0, height, -half,
+        color, 1, group
+    );
+
+    box(
+        0.1, 0.1, 5,
+        -half, height, 0,
+        color, 1, group
+    );
+
+    box(
+        0.1, 0.1, 5,
+        half, height, 0,
+        color, 1, group
+    );
+
+    scene.add(group);
+
+    sign(
+        '喫煙所',
+        x, 8.5, z,
+        6,
+        '#c4a47d'
+    );
+
+    registerFacility(
+
+        group,
+
+        '公衆喫煙所',
+
+        '木目調の縦格子フェンス。屋根のない正方形の囲いとして再現。'
+    );
+}
+
+smokingArea(-27, 1);
+
+// ========================================
+// 20 階段・エスカレーター
+// ========================================
+
+const escalatorMotions=[];
+const elevatorMotions=[];
+function stairs(
+    x, z,
+    angle = 0,
+    escalator = false
+) {
+
+    const group = new THREE.Group();
+
+    const width = escalator ? 1.6 : 3.2;
+
+    const length = 10;
+
+    const height = 5;
+
+    const steps = 25;
+
+    const movingSteps=[];
+    // 段差
+
+    for (let i = 0; i < steps; i++) {
+
+        const h = height * (
+            1 - i / steps
+        );
+
+        const stepMesh=box(
+
+            width,
+            h,
+            length / steps,
+
+            0,
+            h / 2,
+            (i + 0.5) * length / steps,
+
+            escalator
+                ? 0x475861
+                : 0x9baab2,
+
+            1,
+            group
+        );
+
+        // エスカレーターの段差ライン
+
+        if (escalator) {
+
+            const stripe=box(
+
+                width - 0.1,
+                0.025,
+                0.045,
+
+                0,
+                h + 0.015,
+                i * length / steps + 0.03,
+
+                0xc5ae55,
+
+                1,
+                group
+            );
+            movingSteps.push({stepMesh,stripe});
+        }
+    }
+    if(escalator) escalatorMotions.push({movingSteps,direction:escalatorMotions.length===0?-1:1});
+
+    // 手すり
+
+    for (const side of [-1, 1]) {
+
+        const px = side * (
+            width / 2 + 0.08
+        );
+
+        tubeBetween(
+
+            new THREE.Vector3(
+                px, 6, 0
+            ),
+
+            new THREE.Vector3(
+                px, 1, length
+            ),
+
+            0.055,
+
+            escalator
+                ? 0x52c5cc
+                : 0xd0d9dc,
+
+            group
+        );
+
+        if (escalator) {
+
+            const glass = box(
+
+                0.08,
+                0.85,
+                Math.hypot(height, length),
+
+                px,
+                height / 2 + 0.5,
+                length / 2,
+
+                0x8bbac3,
+                0.35,
+                group
+            );
+
+            glass.rotation.x = Math.atan2(
+                height,
+                length
+            );
+
+        } else {
+
+            for (let i = 0; i <= 10; i++) {
+
+                box(
+
+                    0.08, 1, 0.08,
+
+                    px,
+
+                    height * (
+                        1 - i / 10
+                    ) + 0.5,
+
+                    length * i / 10,
+
+                    0x8298a2,
+
+                    1,
+                    group
+                );
+            }
+        }
+    }
+
+    group.position.set(
+        x, 0, z
+    );
+
+    group.rotation.y = angle;
+
+    scene.add(group);
+
+    registerFacility(
+
+        group,
+
+        escalator
+            ? 'エスカレーター'
+            : '階段',
+
+        escalator
+            ? '地上とデッキを結ぶエスカレーター。段差の移動方向は説明用の仮設定。'
+            : '地上とデッキを結ぶ階段。'
+    );
+}
+
+// 階段
+
+stairs(
+    -20, 5,
+    0, false
+);
+
+// エスカレーター
+
+stairs(
+    -16.8, 5,
+    0, true
+);
+
+stairs(
+    -14.8, 5,
+    0, true
+);
+
+sign(
+    '階段',
+    -20, 6.5, 10,
+    5
+);
+
+sign(
+    'エスカレーター',
+    -15.8, 8, 6,
+    9
+);
+
+// 南側の階段
+
+stairs(
+    8, 35,
+    0, false
+);
+
+// ========================================
+// 21 エレベーター
+// ========================================
+
+function elevator(x, z) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        x, 0, z
+    );
+
+    // ガラスの昇降塔
+
+    edges(
+
+        box(
+            3.2, 8, 3.2,
+            0, 4, 0,
+            0x9bc5d0,
+            0.32,
+            group
+        ),
+
+        0x8bd5dc
+    );
+
+    // 屋根
+
+    box(
+        3.4, 0.25, 3.4,
+        0, 8.1, 0,
+        0xaabcc4,
+        1,
+        group
+    );
+
+    // 四隅の支柱
+
+    for (const dx of [-1.5, 1.5]) {
+
+        for (const dz of [-1.5, 1.5]) {
+
+            box(
+                0.12, 8, 0.12,
+                dx, 4, dz,
+                0x8ca4af,
+                1,
+                group
+            );
+        }
+    }
+
+    const cabin=new THREE.Group(); group.add(cabin);
+    box(2.7,.16,2.7,0,.08,0,0x607a85,1,cabin);
+    box(2.7,.16,2.7,0,2.45,0,0x9bc5d0,1,cabin);
+    box(.10,2.3,2.7,1.3,1.3,0,0x65b9c7,.65,cabin);
+    for(const z of [-1.3,1.3]) box(2.7,2.3,.10,0,1.3,z,0x65b9c7,.45,cabin);
+    const doors=[0,5].map(y=>[-1,1].map(side=>box(.09,2.3,.9,-1.62,y+1.15,side*.45,0x647d89,1,group)));
+    elevatorMotions.push({cabin,doors});
+
+    scene.add(group);
+
+    sign(
+        'エレベーター',
+        x, 9.4, z,
+        7
+    );
+
+    registerFacility(
+
+        group,
+
+        'エレベーター',
+
+        '地上とデッキを結ぶバリアフリー設備。'
+    );
+}
+
+elevator(14.6, 23);
+
+// ========================================
+// 22 ベンチ
+// 現地写真を参考にした形状
+// ========================================
+
+const benchSeats = [];
+function bench(
+    x, z,
+    angle = 0
+) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        x,
+        FLOOR,
+        z
+    );
+
+    group.rotation.y = angle;
+    for(const side of [-1,1]) benchSeats.push({x:x+side*.43*Math.cos(angle),z:z-side*.43*Math.sin(angle),angle,used:false});
+
+    // 白い箱型の土台
+
+    box(
+        1.65, 0.47, 0.65,
+        0, 0.235, 0,
+        0xd4d5cf,
+        1,
+        group
+    );
+
+    // 座面の金属フレーム
+
+    box(
+        1.7, 0.06, 0.69,
+        0, 0.49, 0,
+        0xa8b3b5,
+        1,
+        group
+    );
+
+    // 木製座面
+
+    for (let i = 0; i < 4; i++) {
+
+        box(
+
+            1.58,
+            0.055,
+            0.14,
+
+            0,
+            0.545,
+            -0.225 + i * 0.15,
+
+            i % 2 === 0
+                ? 0x93643f
+                : 0x805536,
+
+            1,
+            group
+        );
+    }
+
+    // 中央のアーチ型手すり
+
+    const curve = new THREE.CatmullRomCurve3([
+
+        new THREE.Vector3(
+            0, 0.57, -0.25
+        ),
+
+        new THREE.Vector3(
+            0, 0.87, -0.17
+        ),
+
+        new THREE.Vector3(
+            0, 0.98, 0
+        ),
+
+        new THREE.Vector3(
+            0, 0.87, 0.17
+        ),
+
+        new THREE.Vector3(
+            0, 0.57, 0.25
+        )
+    ]);
+
+    const handle = new THREE.Mesh(
+
+        new THREE.TubeGeometry(
+            curve,
+            20,
+            0.028,
+            8,
+            false
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: 0xc8d2d4,
+            metalness: 0.7,
+            roughness: 0.3
+        })
+    );
+
+    group.add(handle);
+
+    // 土台の通気口
+
+    for (const side of [-0.48, 0.48]) {
+
+        for (let i = 0; i < 6; i++) {
+
+            box(
+
+                0.19,
+                0.015,
+                0.012,
+
+                side,
+                0.13 + i * 0.035,
+                0.331,
+
+                0x9da7a6,
+
+                1,
+                group
+            );
+        }
+    }
+
+    scene.add(group);
+
+    registerFacility(
+
+        group,
+
+        'ベンチ',
+
+        '現地写真を参考にした白い箱型土台、木製座面、中央の金属製手すり。休憩や待ち合わせの観察対象。'
+    );
+}
+
+// 吹き抜け付近のベンチ
+
+bench(-19, -14.3);
+
+bench(-15, -14.3);
+
+bench(-11, -14.3);
+
+bench(-7, -14.3);
+
+// 吹き抜け南側
+
+bench(-18, 0.2);
+
+bench(-14, 0.2);
+
+bench(-10, 0.2);
+
+bench(-6, 0.2);
+
+// デッキ中央付近
+
+bench(
+    11, -9,
+    Math.PI / 2
+);
+
+bench(
+    11, -5,
+    Math.PI / 2
+);
+
+sign(
+    'ベンチ',
+    -13, 6.8, -14.3,
+    5,
+    '#c4a47d'
+);
+
+// ========================================
+// 23 街灯
+// ========================================
+
+function streetLight(x, z) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        x,
+        FLOOR,
+        z
+    );
+
+    // 支柱
+
+    cylinder(
+        0.09, 4.5,
+        0, 2.25, 0,
+        0xb3c3c9,
+        group
+    );
+
+    // 照明
+
+    for (const side of [-1, 1]) {
+
+        box(
+            0.7, 0.09, 0.09,
+            side * 0.3,
+            4.45,
+            0,
+            0xaebfc5,
+            1,
+            group
+        );
+
+        box(
+            0.45, 0.2, 0.3,
+            side * 0.65,
+            4.4,
+            0,
+            0xe0e8e9,
+            1,
+            group
+        );
+
+        box(
+            0.38, 0.035, 0.23,
+            side * 0.65,
+            4.28,
+            0,
+            0xffedc7,
+            1,
+            group
+        );
+    }
+
+    scene.add(group);
+
+    registerFacility(
+
+        group,
+
+        '街灯',
+
+        'デッキの照明設備。形状と位置は簡略化しています。'
+    );
+}
+
+streetLight(-28, -15);
+
+streetLight(-2, -18);
+
+streetLight(27, -16);
+
+streetLight(1, 2);
+
+streetLight(11, 18);
+
+streetLight(5, 31);
+
+// ========================================
+// 24 大型ビジョン
+// ========================================
+
+const screenGroup = new THREE.Group();
+
+screenGroup.position.set(
+    -29, FLOOR, -5
+);
+
+cylinder(
+    0.2, 4,
+    0, 2, 0,
+    0x667d86,
+    screenGroup
+);
+
+box(
+    0.35, 3.1, 5,
+    0, 4.7, 0,
+    0x202f36,
+    1,
+    screenGroup
+);
+
+box(
+    0.06, 2.7, 4.6,
+    0.21, 4.7, 0,
+    0x4e8596,
+    1,
+    screenGroup
+);
+
+scene.add(screenGroup);
+
+sign(
+    '大型ビジョン',
+    -29, 8, -5,
+    7
+);
+
+registerFacility(
+
+    screenGroup,
+
+    '大型ビジョン',
+
+    'デッキ上の案内・広告設備を想定した簡易モデル。'
+);
+
+// ========================================
+// 25 観察データ
+// 実際の観察結果に書き換える部分
+// ========================================
+
+const data = [{"type": "会話", "x": -19, "z": -14.3, "y": 5, "who": "男子大学生・会社員", "action": "話してる", "thought": "楽しそう", "place": "ベンチ", "time": "19:49:43", "age": "19-22", "countMin": 3, "countMax": 3, "over": false, "motion": "standing", "direction": "", "seated": false, "unplaced": false}, {"type": "会話", "x": -15, "z": -14.3, "y": 5, "who": "会社員", "action": "話してる", "thought": "楽しそう", "place": "ベンチ", "time": "19:51:53", "age": "23-34", "countMin": 2, "countMax": 2, "over": false, "motion": "sitting", "direction": "", "seated": true, "unplaced": false}, {"type": "歩行", "x": 5, "z": -16, "y": 5, "who": "会社員", "action": "帰ってる", "thought": "疲れてる", "place": "デッキの上", "time": "19:52:03", "age": "23-34", "countMin": 5, "countMax": 5, "over": false, "motion": "walking", "direction": "from_station", "seated": false, "unplaced": false}, {"type": "歩行", "x": 12, "z": -16, "y": 5, "who": "女子高校生", "action": "帰ってる", "thought": "疲れてる", "place": "デッキの上", "time": "19:52:57", "age": "15-18", "countMin": 1, "countMax": 1, "over": false, "motion": "walking", "direction": "to_station", "seated": false, "unplaced": false}, {"type": "歩行", "x": 19, "z": -16, "y": 5, "who": "女子高校生", "action": "歩行（目的未確認）", "thought": "楽しそう", "place": "デッキの上", "time": "19:54:30", "age": "15-18|35-64", "countMin": 2, "countMax": 2, "over": false, "motion": "walking", "direction": "from_station", "seated": false, "unplaced": false}, {"type": "歩行", "x": 25, "z": -16, "y": 5, "who": "会社員", "action": "帰ってる", "thought": "疲れてる", "place": "デッキの上", "time": "19:55:16", "age": "19-22", "countMin": 31, "countMax": 31, "over": true, "motion": "walking", "direction": "to_station", "seated": false, "unplaced": false}, {"type": "喫煙", "x": -27, "z": 1, "y": 5, "who": "会社員", "action": "タバコ", "thought": "つらそう", "place": "喫煙所", "time": "20:05:01", "age": "19-22|23-34|35-64|65+", "countMin": 21, "countMax": 31, "over": true, "motion": "standing", "direction": "", "seated": false, "unplaced": false}, {"type": "スマホ", "x": -11, "z": -14.3, "y": 5, "who": "会社員", "action": "スマホ", "thought": "疲れてる", "place": "ベンチ", "time": "20:06:07", "age": "19-22|23-34", "countMin": 8, "countMax": 8, "over": false, "motion": "sitting", "direction": "", "seated": true, "unplaced": false}, {"type": "待機", "x": 8, "z": 43, "y": 0, "who": "会社員", "action": "待ってる", "thought": "お腹減ってそう", "place": "マックの前", "time": "20:13:40", "age": "23-34|35-64", "countMin": 8, "countMax": 16, "over": false, "motion": "standing", "direction": "", "seated": false, "unplaced": false}, {"type": "歩行", "x": 11, "z": 43, "y": 0, "who": "会社員", "action": "警備員", "thought": "暇そう", "place": "マックの前", "time": "20:13:51", "age": "35-64", "countMin": 2, "countMax": 2, "over": false, "motion": "walking", "direction": "from_station", "seated": false, "unplaced": false}, {"type": "休憩", "x": 8, "z": 19, "y": 5, "who": "会社員", "action": "マック食べてる", "thought": "寒そう", "place": "デッキの上", "time": "20:16:03", "age": "23-34", "countMin": 2, "countMax": 2, "over": false, "motion": "sitting", "direction": "", "seated": true, "unplaced": false}, {"type": "休憩", "x": 8, "z": 24, "y": 5, "who": "会社員", "action": "キャリーケース開けてる", "thought": "何してんだろ", "place": "デッキの上", "time": "20:18:02", "age": "35-64", "countMin": 3, "countMax": 3, "over": false, "motion": "sitting", "direction": "", "seated": true, "unplaced": false}, {"type": "その他", "x": 5, "z": -9, "y": 5, "who": "外国人", "action": "写真撮ってる", "thought": "楽しそう", "place": "デッキの上", "time": "20:21:37", "age": "35-64", "countMin": 1, "countMax": 1, "over": false, "motion": "standing", "direction": "", "seated": false, "unplaced": false}, {"type": "歩行", "x": -10, "z": -19, "y": 5, "who": "外国人", "action": "まるいに入ろうとしてる", "thought": "残念", "place": "マルイ", "time": "20:22:34", "age": "23-34", "countMin": 4, "countMax": 4, "over": false, "motion": "walking", "direction": "crossing", "seated": false, "unplaced": false}, {"type": "スマホ", "x": -6, "z": -19, "y": 5, "who": "女子高校生", "action": "スマホ", "thought": "何してんだろ", "place": "マルイ", "time": "20:24:00", "age": "15-18", "countMin": 1, "countMax": 1, "over": false, "motion": "standing", "direction": "", "seated": false, "unplaced": false}, {"type": "歩行", "x": 0, "z": 0, "y": 5, "who": "会社員", "action": "帰ってる", "thought": "疲れてる", "place": "かなり人が減ってきた北千住", "time": "22:57:36", "age": "-15|35-64", "countMin": 14, "countMax": 14, "over": false, "motion": "walking", "direction": "to_station", "seated": false, "unplaced": true}];
+
+// ========================================
+// 26 行動別の色
+// ========================================
+
+const colors = {
+
+    '歩行': 0x54d5d4,
+
+    '会話': 0xe5ae56,
+
+    'スマホ': 0x9d9be8,
+
+    '休憩': 0x78c79c,
+
+    '喫煙': 0xe98d65,
+
+    '待機': 0xe0d27b, 'その他': 0xaab5bf
+};
+
+const personGroups = [];
+
+// ========================================
+// 27 人物モデル
+// ========================================
+
+function createPerson(p, index) {
+
+    const group = new THREE.Group();
+
+    group.position.set(
+        p.x,
+        p.y,
+        p.z
+    );
+
+    const color = colors[p.type];
+
+    const seated = p.seated === true;
+
+    const bodyY = seated
+        ? 0.91
+        : 1.05;
+
+    const headY = seated
+        ? 1.42
+        : 1.72;
+
+    // 胴体
+
+    const body = new THREE.Mesh(
+
+        new THREE.CapsuleGeometry(
+            0.19,
+            0.48,
+            4,
+            8
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: color
+        })
+    );
+
+    body.position.y = bodyY;
+
+    group.add(body);
+
+    // 頭
+
+    const head = new THREE.Mesh(
+
+        new THREE.SphereGeometry(
+            0.17,
+            12,
+            10
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: 0xc7b6a5
+        })
+    );
+
+    head.position.y = headY;
+
+    group.add(head);
+
+    // 脚
+
+    const legs=[];
+    for (const side of [-1, 1]) {
+
+        if (seated) {
+
+            tubeBetween(
+
+                new THREE.Vector3(
+                    side * 0.1, 0.62, 0
+                ),
+
+                new THREE.Vector3(
+                    side * 0.1, 0.52, 0.47
+                ),
+
+                0.075,
+                0x394950,
+                group
+            );
+
+            tubeBetween(
+
+                new THREE.Vector3(
+                    side * 0.1, 0.52, 0.47
+                ),
+
+                new THREE.Vector3(
+                    side * 0.1, 0.08, 0.47
+                ),
+
+                0.07,
+                0x394950,
+                group
+            );
+
+        } else {
+
+            legs.push(tubeBetween(
+
+                new THREE.Vector3(
+                    side * 0.1, 0.8, 0
+                ),
+
+                new THREE.Vector3(
+                    side * 0.12, 0.08, 0
+                ),
+
+                0.075,
+                0x394950,
+                group
+            ));
+        }
+    }
+
+    // Jointed arms and props
+    const arms = [-1,1].map(side=>{
+        const pivot = new THREE.Group();
+        pivot.position.set(side*.19,bodyY+.22,0); group.add(pivot);
+        tubeBetween(new THREE.Vector3(),new THREE.Vector3(side*.06,-.25,0),.055,color,pivot);
+        const elbow = new THREE.Group(); elbow.position.set(side*.06,-.25,0); pivot.add(elbow);
+        tubeBetween(new THREE.Vector3(),new THREE.Vector3(0,-.24,0),.05,color,elbow);
+        const hand = new THREE.Group(); hand.position.y=-.24; elbow.add(hand);
+        cylinder(.065,.10,0,0,0,0xc7b6a5,hand);
+        return {pivot,elbow,hand};
+    });
+    const kind = /マック/.test(p.action)?'eat':/写真/.test(p.action)?'photo':p.type;
+    const hand=arms[1].hand;
+    if(kind==='eat'){
+        cylinder(.13,.07,0,-.07,0,0xe4a34d,hand);
+        cylinder(.135,.035,0,-.12,0,0x694126,hand);
+        cylinder(.14,.025,0,-.15,0,0x65a344,hand);
+        cylinder(.13,.065,0,-.19,0,0xe4a34d,hand);
+    } else if(kind==='photo'||kind==='スマホ'){
+        box(.13,.22,.045,0,-.09,.03,0x20242a,1,hand);
+        box(.10,.17,.008,0,-.09,.057,0x79bde4,1,hand);
+    }
+    const smoke=[];
+    if(kind==='喫煙'){
+        const cigarette=cylinder(.018,.19,0,-.055,.055,0xf5eee1,hand);
+        cigarette.rotation.z=Math.PI/2;
+        const ember=cylinder(.023,.025,.10,-.055,.055,0xff7030,hand);
+        ember.rotation.z=Math.PI/2;
+        for(let k=0;k<7;k++){
+            const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:0xe0e4e7,transparent:true,opacity:.35,depthWrite:false}));
+            group.add(puff); smoke.push(puff);
+        }
+    }
+    group.userData.motion={smoke,kind,returning:/帰ってる/.test(p.action),arms,legs,head,seated,base:group.position.clone(),props:hand.children.slice(1),phase:index*.73+personGroups.length*.39};
+
+    // 足元の行動分類リング
+
+    const ring = new THREE.Mesh(
+
+        new THREE.RingGeometry(
+            0.32,
+            0.42,
+            24
+        ),
+
+        new THREE.MeshBasicMaterial({
+            color: color,
+            side: THREE.DoubleSide
+        })
+    );
+
+    ring.rotation.x = -Math.PI / 2;
+
+    ring.position.y = 0.08;
+
+    group.add(ring);
+
+    group.traverse(object => {
+
+        if (object.isMesh && !smoke.includes(object)) {
+
+            object.userData.personIndex = index;
+
+            targets.push(object);
+        }
+    });
+
+    scene.add(group);
+
+    personGroups.push(group);
+
+    return group;
+}
+
+// ========================================
+// 28 人物と観察記録の生成
+// ========================================
+
+data.forEach((p, i) => {
+
+    if (!p.unplaced) {
+        const n = p.countMin;
+        for (let j = 0; j < n; j++) {
+            let x = p.x, z = p.z;
+            if (n > 1) {
+                const cols = Math.ceil(Math.sqrt(n));
+                const spacing = p.type === '喫煙' ? 0.65 : 0.85;
+                x += (j % cols - (cols - 1) / 2) * spacing;
+                z += (Math.floor(j / cols) - (Math.ceil(n / cols) - 1) / 2) * spacing;
+                if (p.y === 5 && !insideDeck(x,z)) { x = p.x; z = p.z + (j % 5 - 2)*0.35; }
+            }
+            let seat = null;
+            if(p.type==='休憩' || (p.seated && j<2)) {
+                seat=benchSeats.filter(b=>!b.used).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+                if(seat){seat.used=true;x=seat.x;z=seat.z;}
+            }
+            const g = createPerson({...p,x,z,seated:!!seat}, i);
+            if(seat) g.rotation.y=seat.angle;
+            g.traverse(o=>{if(o.isMesh) o.userData.personPosition = g.position.clone();});
+        }
+    }
+
+    const button = document.createElement('button');
+
+    button.textContent =
+
+        String(i + 1).padStart(2, '0') +
+
+        '　' +
+
+        p.time + ' ' + p.countMin + '人以上 / ' + p.type +
+
+        ' / ' +
+
+        p.who;
+
+    button.style.borderLeft =
+
+        '4px solid #' +
+
+        colors[p.type].toString(16).padStart(6, '0');
+
+    button.onclick = () => selectPerson(i);
+
+    document.querySelector('#records')
+        .append(button);
+});
+
+// ========================================
+// 29 選択リング
+// ========================================
+
+
+
+const selectedRing = new THREE.Mesh(
+
+    new THREE.RingGeometry(
+        0.48,
+        0.56,
+        32
+    ),
+
+    new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide
+    })
+);
+
+selectedRing.rotation.x = -Math.PI / 2;
+
+selectedRing.visible = false;
+
+scene.add(selectedRing);
+
+// ========================================
+// 30 人物詳細表示
+// ========================================
+
+function selectPerson(i, position) {
+
+    const p = data[i];
+
+    selectedRing.position.set(
+        p.x,
+        p.y + 0.1,
+        p.z
+    );
+
+    if (position) selectedRing.position.copy(position).y += 0.1;
+    selectedRing.visible = !p.unplaced;
+
+    document.querySelector('#detail').innerHTML = `
+
+        <h2>観察 ${i + 1} / 11月20日 ${p.time}</h2>
+
+        <b>${p.who}</b>
+
+        <p>場所：${p.place}</p><p>人数：${p.over ? (p.countMin === 31 ? "30人超" : p.countMin + "人以上（30人超を含む）") : p.countMin === p.countMax ? p.countMin + "人" : p.countMin + "～" + p.countMax + "人"}</p><p>年齢層：${p.age}</p><p>分類：${p.type}</p><p>位置：${p.unplaced ? "特定不可" : "場所名からの推定"}</p>
+
+        <p>何をしていたか：${p.action}</p>
+
+        <p>観察して思ったこと：${p.thought}</p>
+
+    `;
+    document.querySelector('#detail').scrollIntoView({block:"nearest"});
+}
+
+// ========================================
+// 31 設備詳細表示
+// ========================================
+
+function selectFacility(facility) {
+
+    selectedRing.visible = false;
+
+    document.querySelector('#detail').innerHTML = `
+
+        <h2>設備情報</h2>
+
+        <b>${facility.title}</b>
+
+        <p>${facility.description}</p>
+
+        <small>
+            設備の配置・寸法は一部仮設定です。
+        </small>
+
+    `;
+}
+
+// ========================================
+// 32 観察サマリー
+// ========================================
+
+const walking = data.filter(
+
+    p => p.type === '歩行'
+
+).length;
+
+const staying = data.length - walking;
+
+const stayingRate = Math.round(
+
+    staying / data.length * 100
+
+);
+
+const metrics = [
+
+    ['観察件数', data.length],
+    ['延べ人数（下限）', data.reduce((a,p)=>a+p.countMin,0)],
+    ['配置人数', data.filter(p=>!p.unplaced).reduce((a,p)=>a+p.countMin,0)],
+
+    ['歩行記録', walking],
+
+    ['その他記録', staying],
+
+    ['非歩行割合', stayingRate + '%']
+];
+
+for (const [label, value] of metrics) {
+
+    document.querySelector('#metrics').innerHTML += `
+
+        <div class="metric">
+
+            <div class="ring">
+                ${value}
+            </div>
+
+            <p>${label}</p>
+
+        </div>
+
+    `;
+}
+
+// ========================================
+// 33 行動別グラフ
+// ========================================
+
+for (const type of Object.keys(colors)) {
+
+    const count = data.filter(
+
+        p => p.type === type
+
+    ).length;
+
+    const color = '#' +
+
+        colors[type].toString(16).padStart(6, '0');
+
+    document.querySelector('#bars').innerHTML += `
+
+        ${type}　${count}件
+
+        <div class="bar">
+
+            <i style="
+                width:${count / data.length * 100}%;
+                background:${color};
+            "></i>
+
+        </div>
+
+    `;
+}
+
+// ========================================
+// 34 クリック判定
+// ========================================
+
+const raycaster = new THREE.Raycaster();
+
+const pointer = new THREE.Vector2();
+
+let pointerStart = null;
+
+renderer.domElement.addEventListener(
+
+    'pointerdown',
+
+    event => {
+
+        pointerStart = [
+
+            event.clientX,
+
+            event.clientY
+        ];
+    }
+);
+
+renderer.domElement.addEventListener(
+
+    'pointerup',
+
+    event => {
+
+        if (!pointerStart) return;
+
+        const distance = Math.hypot(
+
+            event.clientX - pointerStart[0],
+
+            event.clientY - pointerStart[1]
+        );
+
+        pointerStart = null;
+
+        if (distance > 5) return;
+
+        const rect = renderer.domElement
+            .getBoundingClientRect();
+
+        pointer.set(
+
+            (event.clientX - rect.left) /
+            rect.width * 2 - 1,
+
+            -(event.clientY - rect.top) /
+            rect.height * 2 + 1
+        );
+
+        raycaster.setFromCamera(
+            pointer,
+            camera
+        );
+
+        const hits = raycaster.intersectObjects(
+            targets,
+            false
+        );
+
+        if (!hits.length) return;
+
+        const object = hits[0].object;
+
+        if (
+            object.userData.personIndex !== undefined
+        ) {
+
+            selectPerson(
+                object.userData.personIndex, object.userData.personPosition
+            );
+
+        } else if (
+            object.userData.facility
+        ) {
+
+            selectFacility(
+                object.userData.facility
+            );
+        }
+    }
+);
+
+// ========================================
+// 35 カメラ操作
+// ========================================
+
+// 真上表示
+
+document.querySelector('#top').onclick = () => {
+
+    controls.target.set(0, 4, 0);
+
+    camera.position.set(
+        0,
+        115,
+        0.01
+    );
+
+    controls.update();
+};
+
+// 斜め表示
+
+document.querySelector('#reset').onclick = reset;
+
+// 回転
+
+function rotate(angle) {
+
+    camera.position
+
+        .sub(controls.target)
+
+        .applyAxisAngle(
+
+            new THREE.Vector3(
+                0, 1, 0
+            ),
+
+            angle
+        )
+
+        .add(controls.target);
+
+    controls.update();
+}
+
+document.querySelector('#left').onclick =
+
+    () => rotate(0.3);
+
+document.querySelector('#right').onclick =
+
+    () => rotate(-0.3);
+
+// 拡大・縮小
+
+function zoom(scale) {
+
+    camera.position
+
+        .sub(controls.target)
+
+        .multiplyScalar(scale)
+
+        .add(controls.target);
+
+    controls.update();
+}
+
+document.querySelector('#plus').onclick =
+
+    () => zoom(0.8);
+
+document.querySelector('#minus').onclick =
+
+    () => zoom(1.25);
+
+// 名称の表示切り替え
+
+let labelsVisible = true;
+
+document.querySelector('#labels').onclick = () => {
+
+    labelsVisible = !labelsVisible;
+
+    labels.forEach(label => {
+
+        label.visible = labelsVisible;
+    });
+};
+
+// ========================================
+// 36 画面サイズ調整
+// ========================================
+
+function resize() {
+
+    const width = view.clientWidth;
+
+    const height = view.clientHeight;
+
+    if (width <= 0 || height <= 0) return;
+
+    camera.aspect = width / height;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        width,
+        height
+    );
+}
+
+const observer = new ResizeObserver(
+    resize
+);
+
+observer.observe(view);
+
+resize();
+
+// ========================================
+// 37 描画処理
+// ========================================
+
+let motionOn=true, motionTime=0, lastTime=performance.now();
+const motionButton=document.createElement('button'); motionButton.textContent='動作を停止';
+document.querySelector('#tools').append(motionButton);
+motionButton.onclick=()=>{motionOn=!motionOn;motionButton.textContent=motionOn?'動作を停止':'動作を再生';};
+let emphasis=false;
+const emphasisButton=document.createElement('button'); emphasisButton.textContent='強調表示：OFF';
+document.querySelector('#tools').append(emphasisButton);
+emphasisButton.onclick=()=>{emphasis=!emphasis;emphasisButton.textContent='強調表示：'+(emphasis?'ON':'OFF');emphasisButton.setAttribute('aria-pressed',String(emphasis));};
+const dayBackground=scene.background.clone();
+const ambient=scene.children.find(o=>o.isHemisphereLight);
+const nightLights=new THREE.Group(); scene.add(nightLights);
+for(const [x,z] of [[-28,-15],[-2,-18],[27,-16],[1,2],[11,18],[5,31],[28,-2]]){
+ const light=new THREE.PointLight(0xffe5b5,65,15,2); light.position.set(x,9.2,z); nightLights.add(light);
+ const glow=new THREE.Mesh(new THREE.CircleGeometry(2.5,32),new THREE.MeshBasicMaterial({color:0xffdb96,transparent:true,opacity:.13,depthWrite:false})); glow.rotation.x=-Math.PI/2;glow.position.set(x,5.04,z);nightLights.add(glow);
+}
+let night=false;
+const nightButton=document.createElement('button');document.querySelector('#tools').append(nightButton);
+function applyNight(){scene.background.set(night?0x080f24:dayBackground);ambient.intensity=night?1.05:2;sunlight.intensity=night?.35:2.2;nightLights.visible=night;nightButton.textContent='夜間表示：'+(night?'ON':'OFF');nightButton.setAttribute('aria-pressed',String(night));}
+nightButton.onclick=()=>{night=!night;applyNight();};applyNight();
+const actionTextures=new Map();
+for(const g of personGroups){
+ const m=g.userData.motion;const mesh=g.children.find(o=>o.userData.personIndex!==undefined);const p=data[mesh.userData.personIndex];
+ const label=p.action==='帰ってる'?'帰宅':p.type==='待機'?'待機・停止':p.action;
+ if(!actionTextures.has(label)){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#17242d';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(3,3,506,122);ctx.fillStyle='#fff';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,64,490);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;actionTextures.set(label,tex);}
+ m.actionLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:actionTextures.get(label),depthTest:false,transparent:true}));m.actionLabel.position.set(0,m.seated?2.05:2.35,0);m.actionLabel.scale.set(2.4,.6,1);m.actionLabel.renderOrder=110;m.actionLabel.visible=false;g.add(m.actionLabel);
+ if(p.motion==='standing'&&['待機','会話','スマホ'].includes(p.type)){m.stopRing=new THREE.Mesh(new THREE.RingGeometry(.48,.65,32),new THREE.MeshBasicMaterial({color:0xffdf35,transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.stopRing.rotation.x=-Math.PI/2;m.stopRing.position.y=.1;m.stopRing.visible=false;g.add(m.stopRing);}
+}
+renderer.setAnimationLoop(() => {
+    const now=performance.now(); if(motionOn) motionTime+=Math.min((now-lastTime)/1000,.05); lastTime=now;
+    closedSign.scale.set(emphasis?13:9,(emphasis?13:9)*160/768,1);
+    for(const e of escalatorMotions){
+        const shift=motionTime*.65*e.direction;
+        e.movingSteps.forEach(({stepMesh,stripe},i)=>{
+            const z=((i*.4+shift)%10+10)%10, h=5*(1-z/10);
+            stepMesh.position.set(0,h/2,z+.2); stepMesh.scale.y=h/(5*(1-i/25));
+            stripe.position.set(0,h+.015,z+.03);
+        });
+    }
+    for(const e of elevatorMotions){
+        const t=motionTime%16;
+        const y=t<3?0:t<8?(t-3):t<11?5:16-t;
+        e.cabin.position.y=y;
+        const open=(v)=>Math.max(0,Math.min(1,v*2,(3-v)*2));
+        e.doors.forEach((pair,i)=>pair.forEach((door,j)=>{door.position.z=(j?1:-1)*(.45+.85*(i===0&&t<3?open(t):i===1&&t>=8&&t<11?open(t-8):0));}));
+    }
+    for(const g of personGroups){
+        const m=g.userData.motion, t=motionTime+m.phase, a=m.arms;
+        m.actionLabel.visible=emphasis; if(m.stopRing){m.stopRing.visible=emphasis;m.stopRing.material.opacity=.55+.4*Math.sin(t*3);}
+        if(m.kind==='eat'){
+            const f=(1+Math.sin(t*2.1))/2;
+            a[1].pivot.rotation.x=-.55-.65*f; a[1].elbow.rotation.x=-.55-.85*f;
+            a[1].pivot.rotation.z=-.28; m.head.rotation.x=.12*f;
+        }else if(m.kind==='photo'){
+            const f=(1+Math.sin(t*1.4))/2;
+            a[1].pivot.rotation.x=-1.0-.65*f; a[1].elbow.rotation.x=-.9-.35*f;
+            a[1].pivot.rotation.z=-.28; a[0].pivot.rotation.x=-.7-.45*f; a[0].elbow.rotation.x=-.7;
+        }else if(m.kind==='歩行'&&!m.seated){
+            const f=Math.sin(t*5); a[0].pivot.rotation.x=.55*f; a[1].pivot.rotation.x=-.55*f;
+            m.legs.forEach((leg,i)=>{const angle=(i?1:-1)*.45*f;leg.rotation.x=angle;leg.position.y=.8-.36*Math.cos(angle);leg.position.z=-.36*Math.sin(angle);});
+            if(m.returning){
+                const dx=29-m.base.x, dz=-2-m.base.z, len=Math.hypot(dx,dz)||1;
+                g.position.copy(m.base);
+                g.rotation.y=Math.atan2(dx,dz);
+            }else{
+                const dx=.55*Math.sin(t*.8), x=m.base.x+dx;
+                if(m.base.y!==5||insideDeck(x,m.base.z))g.position.x=x;
+                g.rotation.y=Math.cos(t*.8)>0?Math.PI/2:-Math.PI/2;
+            }
+        }else if(m.kind==='喫煙'){
+            const f=(1+Math.cos(t*1.6))/2;
+            a[1].pivot.rotation.x=-.45-.85*f;
+            a[1].pivot.rotation.z=-.45*f;
+            a[1].elbow.rotation.x=-.45-1.0*f;
+            m.head.rotation.x=.08*f;
+            g.updateWorldMatrix(true,true);
+            const tip=g.worldToLocal(a[1].hand.localToWorld(new THREE.Vector3(.10,-.055,.055)));
+            m.smoke.forEach((puff,k)=>{
+                const age=(t*.65+k/7)%1;
+                puff.position.set(tip.x+.25*age*Math.sin(t+k),tip.y+(emphasis?3.5:1.8)*age,tip.z+.25*age);
+                puff.scale.setScalar((.07+.29*age)*(emphasis?2.4:1));
+                puff.material.opacity=.48*(1-age);
+            });
+        }else if(m.kind==='スマホ'){
+            a[1].pivot.rotation.x=-.65; a[1].elbow.rotation.x=-1.15+.12*Math.sin(t*4); m.head.rotation.x=.25;
+        }else if(m.kind==='会話'){
+            a[1].pivot.rotation.x=-.25-.25*Math.sin(t*2); a[1].elbow.rotation.x=-.45-.35*Math.sin(t*2);m.head.rotation.y=.22*Math.sin(t);
+        }
+        for(const arm of a){arm.pivot.rotation.x*=emphasis?1.22:1;}
+        if(m.kind==='eat'||m.kind==='photo'||m.kind==='スマホ') m.props.forEach(prop=>prop.scale.setScalar(emphasis?1.8:1));
+        g.traverse(o=>{if(o.isMesh&&o.userData.personPosition)o.userData.personPosition.copy(g.position);});
+    }
+
+
+    controls.update();
+
+    renderer.render(
+        scene,
+        camera
+    );
+});
+
+</script>
+
+</body>
+</html>
